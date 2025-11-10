@@ -1,0 +1,3 @@
+selenium
+requests
+git+https://github.com/ssut/py-googletrans.git
