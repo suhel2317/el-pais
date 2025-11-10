@@ -12,6 +12,7 @@ from collections import Counter
 import re
 
 ELEMENTS_TO_EXTRACT = 5
+URL = "https://elpais.com/opinion/"
 
 def get_driver(url):
     options = Options()
@@ -43,6 +44,7 @@ def wait_for_notice(driver):
         print("Notice button or element was not found!\n")
 
 def extract_image(article, index):
+    # locate the image element and download it
     try:
         imgElement = article.find_element(By.CSS_SELECTOR, "img")
         imgUrl = imgElement.get_attribute("src")
@@ -105,24 +107,30 @@ def title_analysis(translatedTitles):
     if not hasOne:
         print("No such words!")
 
-def scrape_el_pais_opinion():
-    driver = get_driver("https://elpais.com/opinion/")
+def scrape_el_pais_opinion(driver):
+    # Track if the driver was provided by browserstack sdk
+    customDriver = False
+    if not driver:
+        customDriver = True
+        driver = get_driver(URL)
+    else:
+        # navigate to the url
+        driver.get(URL)
     
-    try:
-        wait_for_notice(driver=driver)
-    except Exception as e:
-        print("Something went wrong! ", e)
-        driver.quit()
-        return
+    # wait for the notice using explicit wait
+    wait_for_notice(driver=driver)
 
+    # locate all the articles and slice them by as much needed
     articles = driver.find_elements(By.CSS_SELECTOR, "article")[:ELEMENTS_TO_EXTRACT]
     print("Article count: ", len(articles))
 
+    # create folders for data and images
     os.makedirs("data/articles", exist_ok=True)
     os.makedirs("images", exist_ok=True)
 
     titles = []
 
+    # extract each article
     for i, article in enumerate(articles, 1):
         title = process_article(article=article, index=i)        
         if not title:
@@ -130,7 +138,11 @@ def scrape_el_pais_opinion():
 
         titles.append(title)
 
-    driver.quit()
+    # quit driver if custom created
+    if customDriver:
+        driver.quit()
+    
+    # translate extracted titles to english using google translator
     translatedTitles = GoogleTranslator(source="auto", target="en").translate_batch(titles)
 
     print("\nTranslated Titles:")
@@ -141,7 +153,9 @@ def scrape_el_pais_opinion():
     title_analysis(translatedTitles)
 
 if __name__ == "__main__":
-    scrape_el_pais_opinion()
-
+    try:
+        scrape_el_pais_opinion()
+    except:
+        print("Something went wrong!")
 
 

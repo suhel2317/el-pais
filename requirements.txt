@@ -1,3 +1,6 @@
 selenium
 requests
-git+https://github.com/ssut/py-googletrans.git
+deep
+browserstack-local >= 1.2.3
+browserstack-sdk
+deep-translator
